@@ -16,3 +16,15 @@ class NotFoundError(DomainError):
 
 class IncidentAlreadyOpenError(DomainError):
     """The service already has an open incident."""
+
+
+class AuthenticationError(DomainError):
+    """Credentials or token are missing or invalid."""
+
+
+class PermissionDeniedError(DomainError):
+    """The user is not allowed to perform this action."""
+
+
+class EmailAlreadyRegisteredError(DomainError):
+    """A user with this email already exists."""
