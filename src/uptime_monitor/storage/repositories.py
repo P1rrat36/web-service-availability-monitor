@@ -2,6 +2,7 @@ from collections.abc import Iterable, Iterator
 from datetime import datetime
 
 from sqlalchemy import func, insert, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -68,6 +69,12 @@ class ServiceRepository:
         row = self._session.get(ServiceModel, service_id)
         return None if row is None else _to_service(row)
 
+    def get_for_update(self, service_id: int) -> Service | None:
+        """Load a service and lock its row until the end of the transaction."""
+        stmt = select(ServiceModel).where(ServiceModel.id == service_id).with_for_update()
+        row = self._session.scalars(stmt).first()
+        return None if row is None else _to_service(row)
+
     def iter_active(self, batch_size: int = 500) -> Iterator[Service]:
         stmt = (
             select(ServiceModel)
@@ -98,6 +105,23 @@ class CheckRepository:
         if rows:
             self._session.execute(insert(CheckModel), rows)
         return len(rows)
+
+    def add_if_absent(self, result: CheckResult) -> bool:
+        """Insert a check; return False if the same (service, timestamp) already exists."""
+        stmt = (
+            pg_insert(CheckModel)
+            .values(
+                service_id=result.service_id,
+                checked_at=result.checked_at,
+                status=result.status,
+                http_status=result.http_status,
+                latency_ms=result.latency_ms,
+                error=result.error,
+            )
+            .on_conflict_do_nothing(index_elements=["service_id", "checked_at"])
+            .returning(CheckModel.id)
+        )
+        return self._session.execute(stmt).scalar_one_or_none() is not None
 
     def recent(self, service_id: int, limit: int) -> list[CheckResult]:
         """Newest first."""

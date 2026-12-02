@@ -8,3 +8,11 @@ class InvalidValueError(DomainError):
 
 class IncidentStateError(DomainError):
     """An incident transition is not allowed in the current state."""
+
+
+class NotFoundError(DomainError):
+    """Requested entity does not exist."""
+
+
+class IncidentAlreadyOpenError(DomainError):
+    """The service already has an open incident."""
