@@ -82,3 +82,11 @@ def test_second_open_incident_is_rejected_by_database(session: Session, service_
     with pytest.raises(IncidentAlreadyOpenError):
         repo.open_incident(service_id, NOW + timedelta(minutes=1))
     assert repo.get_open(service_id) is not None
+
+
+def test_add_if_absent_ignores_duplicates(session: Session, service_id: int) -> None:
+    repo = CheckRepository(session)
+    check = make_check(service_id, 1, CheckStatus.UP)
+    assert repo.add_if_absent(check) is True
+    assert repo.add_if_absent(check) is False
+    assert len(repo.recent(service_id, limit=10)) == 1
