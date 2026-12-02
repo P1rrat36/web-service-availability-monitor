@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from uptime_monitor.config import get_settings
 from uptime_monitor.domain.models import CheckResult, CheckStatus, Incident, Role
 from uptime_monitor.domain.rules import IncidentAction, decide_incident_action
+from uptime_monitor.security import hash_password
 from uptime_monitor.storage.database import (
     create_db_engine,
     create_session_factory,
@@ -22,7 +23,7 @@ from uptime_monitor.storage.models import (
 )
 from uptime_monitor.storage.repositories import CheckRepository
 
-UNUSABLE_PASSWORD_HASH = "!"  # noqa: S105  (real demo hashes are added with auth)
+DEMO_PASSWORD = "demo-password"  # noqa: S105  (development data only)
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,15 +80,12 @@ def seed(
         raise ValueError("database is not empty, refusing to seed")
 
     rng = random.Random(rng_seed)  # noqa: S311
+    password_hash = hash_password(DEMO_PASSWORD)
     now = datetime.now(UTC).replace(second=0, microsecond=0)
 
-    owner = UserModel(
-        email="owner@example.com", password_hash=UNUSABLE_PASSWORD_HASH, role=Role.OWNER
-    )
+    owner = UserModel(email="owner@example.com", password_hash=password_hash, role=Role.OWNER)
     viewers = [
-        UserModel(
-            email=f"viewer{i}@example.com", password_hash=UNUSABLE_PASSWORD_HASH, role=Role.VIEWER
-        )
+        UserModel(email=f"viewer{i}@example.com", password_hash=password_hash, role=Role.VIEWER)
         for i in range(1, 4)
     ]
     session.add_all([owner, *viewers])

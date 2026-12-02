@@ -11,6 +11,17 @@ class Role(StrEnum):
     VIEWER = "viewer"
 
 
+@dataclass(frozen=True, slots=True)
+class User:
+    id: int
+    email: str
+    role: Role
+
+    def __post_init__(self) -> None:
+        if "@" not in self.email:
+            raise InvalidValueError("invalid email")
+
+
 class CheckStatus(StrEnum):
     UP = "up"
     DOWN = "down"
