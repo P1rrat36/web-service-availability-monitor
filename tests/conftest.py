@@ -1,11 +1,15 @@
 from collections.abc import Iterator
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
-from uptime_monitor.config import get_settings
+from uptime_monitor.api.app import create_app
+from uptime_monitor.config import Settings, get_settings
 from uptime_monitor.storage.models import Base
 
 
@@ -46,3 +50,24 @@ def session_factory(engine: Engine) -> Iterator[sessionmaker[Session]]:
     with engine.begin() as connection:
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())
+
+
+@pytest.fixture
+def settings() -> Settings:
+    return Settings(
+        database_url="unused",
+        test_database_url=None,
+        secret_key=SecretStr("test-secret-key-test-secret-key-0123456789"),
+        access_token_ttl_minutes=5,
+    )
+
+
+@pytest.fixture
+def app(settings: Settings, session_factory: sessionmaker[Session]) -> FastAPI:
+    return create_app(settings, session_factory)
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    with TestClient(app) as test_client:
+        yield test_client
