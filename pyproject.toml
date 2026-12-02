@@ -5,7 +5,11 @@ description = "Service availability monitoring with incident tracking"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2.1.9",
 ]
 
 [dependency-groups]
@@ -29,12 +33,13 @@ packages = ["src/uptime_monitor"]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+extend-exclude = ["migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"]
+"tests/*" = ["S101", "S105", "S106"]
 
 [tool.mypy]
 strict = true
