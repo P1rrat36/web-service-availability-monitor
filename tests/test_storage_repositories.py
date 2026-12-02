@@ -3,13 +3,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.orm import Session
 
-from uptime_monitor.domain.errors import IncidentAlreadyOpenError
+from uptime_monitor.domain.errors import EmailAlreadyRegisteredError, IncidentAlreadyOpenError
 from uptime_monitor.domain.models import CheckResult, CheckStatus, Role, Service
 from uptime_monitor.storage.models import UserModel
 from uptime_monitor.storage.repositories import (
     CheckRepository,
     IncidentRepository,
     ServiceRepository,
+    UserRepository,
 )
 
 NOW = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -90,3 +91,21 @@ def test_add_if_absent_ignores_duplicates(session: Session, service_id: int) -> 
     assert repo.add_if_absent(check) is True
     assert repo.add_if_absent(check) is False
     assert len(repo.recent(service_id, limit=10)) == 1
+
+
+def test_user_repository_add_and_lookup(session: Session) -> None:
+    repo = UserRepository(session)
+    created = repo.add("a@example.com", "hash", Role.VIEWER)
+
+    assert repo.get(created.id) == created
+    found = repo.get_with_hash("a@example.com")
+    assert found is not None
+    assert found[1] == "hash"
+    assert repo.get_with_hash("missing@example.com") is None
+
+
+def test_duplicate_email_is_rejected(session: Session) -> None:
+    repo = UserRepository(session)
+    repo.add("a@example.com", "hash", Role.VIEWER)
+    with pytest.raises(EmailAlreadyRegisteredError):
+        repo.add("a@example.com", "hash", Role.VIEWER)

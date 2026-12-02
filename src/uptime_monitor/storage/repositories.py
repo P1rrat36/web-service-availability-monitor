@@ -7,12 +7,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from uptime_monitor.domain.errors import (
+    EmailAlreadyRegisteredError,
     IncidentAlreadyOpenError,
     InvalidValueError,
     NotFoundError,
 )
-from uptime_monitor.domain.models import CheckResult, Incident, Service
-from uptime_monitor.storage.models import CheckModel, IncidentModel, ServiceModel
+from uptime_monitor.domain.models import CheckResult, Incident, Role, Service, User
+from uptime_monitor.storage.models import CheckModel, IncidentModel, ServiceModel, UserModel
+
+
+def _to_user(row: UserModel) -> User:
+    return User(id=row.id, email=row.email, role=row.role)
 
 
 def _to_service(row: ServiceModel) -> Service:
@@ -45,6 +50,28 @@ def _to_incident(row: IncidentModel) -> Incident:
         opened_at=row.opened_at,
         closed_at=row.closed_at,
     )
+
+
+class UserRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, email: str, password_hash: str, role: Role) -> User:
+        row = UserModel(email=email, password_hash=password_hash, role=role)
+        try:
+            with self._session.begin_nested():
+                self._session.add(row)
+        except IntegrityError as exc:
+            raise EmailAlreadyRegisteredError("email is already registered") from exc
+        return _to_user(row)
+
+    def get(self, user_id: int) -> User | None:
+        row = self._session.get(UserModel, user_id)
+        return None if row is None else _to_user(row)
+
+    def get_with_hash(self, email: str) -> tuple[User, str] | None:
+        row = self._session.scalars(select(UserModel).where(UserModel.email == email)).first()
+        return None if row is None else (_to_user(row), row.password_hash)
 
 
 class ServiceRepository:
