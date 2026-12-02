@@ -1,6 +1,8 @@
 import asyncio
-from collections.abc import Iterator
+from collections.abc import AsyncGenerator, Iterator
+from contextlib import aclosing
 from datetime import UTC, datetime
+from typing import cast
 
 import pytest
 
@@ -49,9 +51,9 @@ async def test_input_is_consumed_lazily() -> None:
             yield service
 
     stream = collect_checks(source(), FakeChecker(), max_concurrency=5)
-    await anext(stream)
-    assert consumed <= 5
-    await stream.aclose()
+    async with aclosing(cast(AsyncGenerator[CheckResult, None], stream)):
+        await anext(stream)
+        assert consumed <= 5
 
 
 async def test_empty_input_yields_nothing() -> None:
