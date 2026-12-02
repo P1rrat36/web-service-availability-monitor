@@ -105,7 +105,9 @@ class SubscriptionModel(Base):
 
 class CheckModel(Base):
     __tablename__ = "checks"
-    __table_args__ = (Index("ix_checks_service_id_checked_at", "service_id", "checked_at"),)
+    __table_args__ = (
+        UniqueConstraint("service_id", "checked_at", name="uq_checks_service_id_checked_at"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id", ondelete="CASCADE"))
