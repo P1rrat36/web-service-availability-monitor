@@ -132,3 +132,18 @@ async def test_cycle_opens_incident_and_skips_services_that_are_not_due(
     too_early = NOW + timedelta(minutes=2, seconds=30)
     stats = await run_cycle(monitoring, DownChecker(too_early), now=too_early)
     assert stats.checked == 0
+
+
+class GhostChecker:
+    """Returns a result for a service that no longer exists."""
+
+    async def check(self, service: Service) -> CheckResult:
+        return CheckResult(service_id=999_999, checked_at=NOW, status=DOWN, error="timeout")
+
+
+async def test_cycle_skips_results_of_deleted_services(
+    session_factory: sessionmaker[Session], service_id: int
+) -> None:
+    stats = await run_cycle(MonitoringService(session_factory), GhostChecker(), now=NOW)
+    assert stats.skipped == 1
+    assert stats.checked == 0
