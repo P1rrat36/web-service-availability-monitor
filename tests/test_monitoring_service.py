@@ -6,30 +6,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from uptime_monitor.domain.errors import NotFoundError
-from uptime_monitor.domain.models import CheckResult, CheckStatus, Role, Service
+from uptime_monitor.domain.models import CheckResult, CheckStatus, Service
 from uptime_monitor.domain.rules import IncidentAction
 from uptime_monitor.services.cycle import run_cycle
 from uptime_monitor.services.monitoring import MonitoringService
 from uptime_monitor.storage.database import transaction
-from uptime_monitor.storage.models import CheckModel, IncidentModel, UserModel
-from uptime_monitor.storage.repositories import IncidentRepository, ServiceRepository
+from uptime_monitor.storage.models import CheckModel, IncidentModel
+from uptime_monitor.storage.repositories import IncidentRepository
 
 NOW = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 UP, DOWN = CheckStatus.UP, CheckStatus.DOWN
-
-
-@pytest.fixture
-def service_id(session_factory: sessionmaker[Session]) -> int:
-    with transaction(session_factory) as session:
-        owner = UserModel(email="owner@example.com", password_hash="x", role=Role.OWNER)
-        session.add(owner)
-        session.flush()
-        saved = ServiceRepository(session).add(
-            Service(name="API", url="https://example.com/health", failure_threshold=3),
-            owner_id=owner.id,
-        )
-    assert saved.id is not None
-    return saved.id
 
 
 def make_result(service_id: int, minute: int, status: CheckStatus) -> CheckResult:
