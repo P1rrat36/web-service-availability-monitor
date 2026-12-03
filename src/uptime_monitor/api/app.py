@@ -6,11 +6,21 @@ from sqlalchemy.orm import Session, sessionmaker
 from uptime_monitor.api.context import AppContext
 from uptime_monitor.api.errors import register_error_handlers
 from uptime_monitor.api.middleware import correlation_middleware
-from uptime_monitor.api.routers import auth, health
+from uptime_monitor.api.routers import (
+    auth,
+    health,
+    history,
+    services,
+    subscriptions,
+    users,
+)
 from uptime_monitor.config import Settings, get_settings
 from uptime_monitor.logging_setup import configure_logging
 from uptime_monitor.services.auth import AuthService
+from uptime_monitor.services.catalog import ServiceCatalog
+from uptime_monitor.services.history import HistoryService
 from uptime_monitor.services.monitoring import MonitoringService
+from uptime_monitor.services.users import UserService
 from uptime_monitor.storage.database import create_db_engine, create_session_factory
 
 
@@ -32,9 +42,16 @@ def create_app(
             timedelta(minutes=settings.access_token_ttl_minutes),
         ),
         monitoring=MonitoringService(session_factory),
+        catalog=ServiceCatalog(session_factory),
+        history=HistoryService(session_factory),
+        users=UserService(session_factory),
     )
     app.middleware("http")(correlation_middleware)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(services.router)
+    app.include_router(subscriptions.router)
+    app.include_router(history.router)
+    app.include_router(users.router)
     return app
