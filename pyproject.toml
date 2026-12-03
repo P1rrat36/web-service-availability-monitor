@@ -19,6 +19,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "import-linter>=2.17",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -56,7 +57,31 @@ packages = ["uptime_monitor"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "--cov=uptime_monitor --cov-report=term-missing"
+addopts = "--cov=uptime_monitor --cov-report=term-missing --cov-fail-under=75"
+
+[tool.coverage.report]
+exclude_also = ["if __name__ == .__main__.:", "\\.\\.\\.$"]
 
 [project.scripts]
 uptime-monitor = "uptime_monitor.cli:app"
+
+[tool.importlinter]
+root_package = "uptime_monitor"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture"
+type = "layers"
+layers = [
+    "uptime_monitor.api",
+    "uptime_monitor.services",
+    "uptime_monitor.sources | uptime_monitor.storage",
+    "uptime_monitor.pagination | uptime_monitor.security | uptime_monitor.config | uptime_monitor.logging_setup",
+    "uptime_monitor.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain does not depend on frameworks"
+type = "forbidden"
+source_modules = ["uptime_monitor.domain"]
+forbidden_modules = ["sqlalchemy", "fastapi", "httpx", "pydantic", "typer", "alembic"]
