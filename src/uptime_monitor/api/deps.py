@@ -38,3 +38,6 @@ def require_role(*roles: Role) -> Callable[[User], User]:
         return user
 
     return checker
+
+
+OwnerUser = Annotated[User, Depends(require_role(Role.OWNER))]

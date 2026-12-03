@@ -28,3 +28,7 @@ class PermissionDeniedError(DomainError):
 
 class EmailAlreadyRegisteredError(DomainError):
     """A user with this email already exists."""
+
+
+class ServiceAlreadyExistsError(DomainError):
+    """The owner already has a service with this url."""

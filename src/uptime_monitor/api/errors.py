@@ -14,6 +14,7 @@ from uptime_monitor.domain.errors import (
     InvalidValueError,
     NotFoundError,
     PermissionDeniedError,
+    ServiceAlreadyExistsError,
 )
 from uptime_monitor.logging_setup import correlation_id_var
 
@@ -22,6 +23,7 @@ _STATUS_BY_ERROR: tuple[tuple[type[DomainError], int, str], ...] = (
     (PermissionDeniedError, 403, "Forbidden"),
     (NotFoundError, 404, "Not Found"),
     (EmailAlreadyRegisteredError, 409, "Conflict"),
+    (ServiceAlreadyExistsError, 409, "Conflict"),
     (IncidentAlreadyOpenError, 409, "Conflict"),
     (IncidentStateError, 409, "Conflict"),
     (InvalidValueError, 422, "Unprocessable Entity"),

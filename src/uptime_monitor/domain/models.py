@@ -46,6 +46,8 @@ class Service:
     expected_status: int = 200
     failure_threshold: int = 3
     id: int | None = None
+    is_active: bool = True
+    owner_id: int | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -106,3 +108,10 @@ class Incident:
         if self.status is IncidentStatus.CLOSED:
             raise IncidentStateError("incident is already closed")
         return replace(self, closed_at=at)
+
+
+@dataclass(frozen=True, slots=True)
+class Subscription:
+    user_id: int
+    service_id: int
+    notify_on_incident: bool = True
