@@ -76,3 +76,13 @@ async def test_unsaved_service_is_rejected() -> None:
     checker, _ = build(httpx.MockTransport(lambda r: httpx.Response(200)))
     with pytest.raises(InvalidValueError):
         await checker.check(Service(name="x", url="https://example.com"))
+
+
+async def test_redirect_loop_is_down_not_a_crash() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.TooManyRedirects("loop", request=request)
+
+    checker, _ = build(httpx.MockTransport(handler), retries=0)
+    result = await checker.check(SERVICE)
+    assert result.status is CheckStatus.DOWN
+    assert result.error == "TooManyRedirects"

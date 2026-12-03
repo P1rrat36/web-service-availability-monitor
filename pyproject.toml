@@ -13,6 +13,7 @@ dependencies = [
     "pydantic-settings>=2.16.3",
     "pyjwt>=2.15.1",
     "sqlalchemy>=2.1.9",
+    "typer>=0.29.3",
     "uvicorn>=0.55.0",
 ]
 
@@ -56,3 +57,6 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "--cov=uptime_monitor --cov-report=term-missing"
+
+[project.scripts]
+uptime-monitor = "uptime_monitor.cli:app"

@@ -50,7 +50,7 @@ class HttpChecker:
                 )
             except httpx.TimeoutException:
                 error = "timeout"
-            except httpx.TransportError as exc:
+            except (httpx.RequestError, httpx.InvalidURL) as exc:
                 error = type(exc).__name__
             else:
                 latency_ms = (time.perf_counter() - started) * 1000

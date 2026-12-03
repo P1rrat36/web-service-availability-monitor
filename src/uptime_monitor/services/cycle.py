@@ -2,6 +2,7 @@ import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 
+from uptime_monitor.domain.errors import NotFoundError
 from uptime_monitor.domain.models import CheckStatus
 from uptime_monitor.domain.rules import IncidentAction
 from uptime_monitor.services.monitoring import CheckOutcome, MonitoringService
@@ -14,6 +15,7 @@ class CycleStats:
     up: int = 0
     down: int = 0
     duplicates: int = 0
+    skipped: int = 0
     incidents_opened: int = 0
     incidents_closed: int = 0
 
@@ -42,5 +44,10 @@ async def run_cycle(
     due = await asyncio.to_thread(monitoring.list_due_services, now)
     stats = CycleStats()
     async for result in collect_checks(due, checker, max_concurrency=max_concurrency):
-        stats.add(await asyncio.to_thread(monitoring.record_check, result))
+        try:
+            outcome = await asyncio.to_thread(monitoring.record_check, result)
+        except NotFoundError:
+            stats.skipped += 1
+            continue
+        stats.add(outcome)
     return stats

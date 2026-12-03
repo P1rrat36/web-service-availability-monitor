@@ -10,7 +10,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from uptime_monitor.api.app import create_app
 from uptime_monitor.config import Settings, get_settings
-from uptime_monitor.storage.models import Base
+from uptime_monitor.domain.models import Role, Service
+from uptime_monitor.storage.database import transaction
+from uptime_monitor.storage.models import Base, UserModel
+from uptime_monitor.storage.repositories import ServiceRepository
 
 
 @pytest.fixture(scope="session")
@@ -50,6 +53,20 @@ def session_factory(engine: Engine) -> Iterator[sessionmaker[Session]]:
     with engine.begin() as connection:
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())
+
+
+@pytest.fixture
+def service_id(session_factory: sessionmaker[Session]) -> int:
+    with transaction(session_factory) as session:
+        owner = UserModel(email="owner@example.com", password_hash="x", role=Role.OWNER)
+        session.add(owner)
+        session.flush()
+        saved = ServiceRepository(session).add(
+            Service(name="API", url="https://example.com/health", failure_threshold=3),
+            owner_id=owner.id,
+        )
+    assert saved.id is not None
+    return saved.id
 
 
 @pytest.fixture
