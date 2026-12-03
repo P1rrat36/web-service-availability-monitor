@@ -1,13 +1,16 @@
+import asyncio
 import json
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from typer.testing import CliRunner
 
-from uptime_monitor.cli import app, format_report
+from uptime_monitor.cli import _collect, app, format_report
 from uptime_monitor.config import get_settings
+from uptime_monitor.services.monitoring import MonitoringService
 from uptime_monitor.services.reports import ServiceReport
 
 runner = CliRunner()
@@ -42,7 +45,14 @@ def test_seed_then_report_json(cli_env: None) -> None:
 
 
 def test_create_user_and_duplicate(cli_env: None) -> None:
-    args = ["create-user", "Boss@Example.com", "--password", "long-password-1", "--role", "owner"]
+    args = [
+        "create-user",
+        "Boss@Example.com",
+        "--password",
+        "long-password-1",
+        "--role",
+        "owner",
+    ]
     created = runner.invoke(app, args)
     assert created.exit_code == 0, created.output
     assert "boss@example.com" in created.output
@@ -69,3 +79,25 @@ def test_format_report_is_aligned_and_marks_missing_values() -> None:
     assert "99.5" in lines[2]
     assert "340.5" in lines[2]
     assert lines[3].split()[3] == "-"
+
+
+def test_collect_once_runs_one_cycle(
+    cli_env: None,
+    session_factory: sessionmaker[Session],
+    service_id: int,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    transport = httpx.MockTransport(lambda request: httpx.Response(200))
+
+    asyncio.run(
+        _collect(
+            MonitoringService(session_factory),
+            loop=False,
+            poll_seconds=1.0,
+            max_concurrency=5,
+            retries=0,
+            transport=transport,
+        )
+    )
+
+    assert "checked=1 up=1" in capsys.readouterr().out

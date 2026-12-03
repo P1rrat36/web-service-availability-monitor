@@ -141,9 +141,12 @@ async def _collect(
     poll_seconds: float,
     max_concurrency: int,
     retries: int,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> None:
     limits = httpx.Limits(max_connections=max_concurrency)
-    async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, limits=limits) as client:
+    async with httpx.AsyncClient(
+        headers={"User-Agent": USER_AGENT}, limits=limits, transport=transport
+    ) as client:
         checker = HttpChecker(client, retries=retries)
         if not loop:
             stats = await run_cycle(
