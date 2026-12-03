@@ -1,0 +1,72 @@
+SQL statements per record_check: 4.0
+
+### sorted by cumulative
+         1306941 function calls (1274506 primitive calls) in 2.334 seconds
+
+   Ordered by: cumulative time
+   List reduced from 489 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      499    0.010    0.000    2.337    0.005 monitoring.py:35(record_check)
+     1996    0.011    0.000    1.596    0.001 session.py:2283(_execute_internal)
+     4491    1.270    0.000    1.445    0.000 connection.py:479(wait)
+     1996    0.002    0.000    1.270    0.001 base.py:1450(execute)
+     1996    0.002    0.000    1.268    0.001 elements.py:525(_execute_on_connection)
+     1996    0.011    0.000    1.266    0.001 base.py:1664(_execute_clauseelement)
+     1497    0.003    0.000    1.219    0.001 session.py:2647(scalars)
+     2495    0.004    0.000    1.153    0.000 cursor.py:100(execute)
+     1996    0.006    0.000    1.129    0.001 base.py:1813(_execute_context)
+     1996    0.014    0.000    1.080    0.001 base.py:1872(_exec_single_context)
+     1996    0.001    0.000    0.991    0.000 default.py:1191(do_execute)
+     1497    0.002    0.000    0.981    0.001 context.py:347(orm_execute_statement)
+      499    0.005    0.000    0.732    0.001 repositories.py:135(get_for_update)
+3493/2495    0.006    0.000    0.542    0.000 state_changes.py:93(_go)
+      499    0.007    0.000    0.498    0.001 repositories.py:213(add_if_absent)
+      499    0.009    0.000    0.405    0.001 repositories.py:230(recent)
+7984/5489    0.003    0.000    0.386    0.000 {built-in method builtins.next}
+      499    0.001    0.000    0.383    0.001 session.py:2488(execute)
+      998    0.004    0.000    0.364    0.000 database.py:16(transaction)
+      499    0.001    0.000    0.361    0.001 bulk_persistence.py:1279(orm_execute_statement)
+ 1497/499    0.001    0.000    0.349    0.001 contextlib.py:141(__exit__)
+      499    0.001    0.000    0.338    0.001 util.py:126(__exit__)
+      499    0.001    0.000    0.337    0.001 <sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>:1(commit)
+      499    0.006    0.000    0.336    0.001 session.py:1405(commit)
+      499    0.005    0.000    0.320    0.001 repositories.py:277(get_open)
+
+
+
+### sorted by tottime
+         1306941 function calls (1274506 primitive calls) in 2.334 seconds
+
+   Ordered by: internal time
+   List reduced from 489 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     4491    1.270    0.000    1.445    0.000 connection.py:479(wait)
+    20459    0.049    0.000    0.123    0.000 coercions.py:323(expect)
+     4994    0.040    0.000    0.099    0.000 _cursor_base.py:275(_maybe_prepare_gen)
+     1996    0.032    0.000    0.090    0.000 cache_key.py:209(_generate_cache_key)
+     1996    0.023    0.000    0.026    0.000 _connection_base.py:443(_exec_command)
+     1980    0.019    0.000    0.019    0.000 _cursor_base.py:583(_send_query_prepared)
+   103296    0.018    0.000    0.019    0.000 {built-in method builtins.isinstance}
+     1996    0.017    0.000    0.055    0.000 loading.py:82(instances)
+    50918    0.016    0.000    0.019    0.000 {method 'get' of 'dict' objects}
+     1996    0.014    0.000    1.080    0.001 base.py:1872(_exec_single_context)
+     2495    0.014    0.000    0.019    0.000 _cursor_base.py:504(_select_current_result)
+    10978    0.013    0.000    0.030    0.000 _column.py:20(__init__)
+17964/2994    0.013    0.000    0.018    0.000 langhelpers.py:553(get_cls_kwargs)
+     2495    0.013    0.000    0.018    0.000 _queries.py:94(dump)
+     4990    0.012    0.000    0.040    0.000 elements.py:2061(__init__)
+     1996    0.011    0.000    1.266    0.001 base.py:1664(_execute_clauseelement)
+     1497    0.011    0.000    0.018    0.000 loading.py:821(_instance_processor)
+     1996    0.011    0.000    0.042    0.000 default.py:1564(_init_compiled)
+3992/3493    0.011    0.000    0.013    0.000 langhelpers.py:1452(__get__)
+     1996    0.011    0.000    1.596    0.001 session.py:2283(_execute_internal)
+      499    0.010    0.000    2.337    0.005 monitoring.py:35(record_check)
+    32435    0.009    0.000    0.011    0.000 {built-in method builtins.getattr}
+      499    0.009    0.000    0.405    0.001 repositories.py:230(recent)
+     1996    0.009    0.000    0.010    0.000 compiler.py:1967(construct_params)
+      499    0.009    0.000    0.042    0.000 cache_key.py:859(visit_dml_values)
+
+
+
