@@ -238,9 +238,13 @@ class CheckRepository:
         return [_to_check(row) for row in self._session.scalars(stmt)]
 
     def last_checked_at(self) -> dict[int, datetime]:
-        stmt = select(CheckModel.service_id, func.max(CheckModel.checked_at)).group_by(
-            CheckModel.service_id
+        """Latest check per active service, one index probe per service."""
+        latest = (
+            select(func.max(CheckModel.checked_at))
+            .where(CheckModel.service_id == ServiceModel.id)
+            .scalar_subquery()
         )
+        stmt = select(ServiceModel.id, latest).where(ServiceModel.is_active.is_(True))
         return {sid: ts for sid, ts in self._session.execute(stmt) if ts is not None}
 
     def list_page(

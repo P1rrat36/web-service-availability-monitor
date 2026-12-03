@@ -1,0 +1,126 @@
+PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+services 1000
+checks 1000000
+incidents 20020
+sample service id: 501
+
+### Q1a last_checked_at: GROUP BY over all checks (old)
+SELECT service_id, max(checked_at) FROM checks GROUP BY service_id
+Finalize GroupAggregate  (cost=15643.85..15897.20 rows=1000 width=12) (actual time=60.375..62.444 rows=1000 loops=1)
+  Group Key: service_id
+  Buffers: shared hit=8348
+  ->  Gather Merge  (cost=15643.85..15877.20 rows=2000 width=12) (actual time=60.371..62.131 rows=3000 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=8348
+        ->  Sort  (cost=14643.83..14646.33 rows=1000 width=12) (actual time=57.997..58.044 rows=1000 loops=3)
+              Sort Key: service_id
+              Sort Method: quicksort  Memory: 64kB
+              Buffers: shared hit=8348
+              Worker 0:  Sort Method: quicksort  Memory: 64kB
+              Worker 1:  Sort Method: quicksort  Memory: 64kB
+              ->  Partial HashAggregate  (cost=14584.00..14594.00 rows=1000 width=12) (actual time=57.724..57.805 rows=1000 loops=3)
+                    Group Key: service_id
+                    Batches: 1  Memory Usage: 129kB
+                    Buffers: shared hit=8334
+                    Worker 0:  Batches: 1  Memory Usage: 129kB
+                    Worker 1:  Batches: 1  Memory Usage: 129kB
+                    ->  Parallel Seq Scan on checks  (cost=0.00..12500.67 rows=416667 width=12) (actual time=0.005..20.667 rows=333333 loops=3)
+                          Buffers: shared hit=8334
+Planning Time: 0.055 ms
+Execution Time: 62.557 ms
+
+### Q1b last_checked_at: per-service index probe (new)
+SELECT s.id, (SELECT max(c.checked_at) FROM checks c WHERE c.service_id = s.id) FROM services s WHERE s.is_active
+Seq Scan on services s  (cost=0.00..508.00 rows=1000 width=12) (actual time=0.020..3.209 rows=1000 loops=1)
+  Filter: is_active
+  Buffers: shared hit=3016
+  SubPlan 2
+    ->  Result  (cost=0.47..0.48 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=1000)
+          Buffers: shared hit=3001
+          InitPlan 1 (returns $1)
+            ->  Limit  (cost=0.42..0.47 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=1000)
+                  Buffers: shared hit=3001
+                  ->  Index Only Scan Backward using uq_checks_service_id_checked_at on checks c  (cost=0.42..48.42 rows=1000 width=8) (actual time=0.003..0.003 rows=1 loops=1000)
+                        Index Cond: ((service_id = s.id) AND (checked_at IS NOT NULL))
+                        Heap Fetches: 0
+                        Buffers: shared hit=3001
+Planning Time: 0.071 ms
+Execution Time: 3.282 ms
+
+### Q2 recent checks of one service (record_check hot path)
+SELECT * FROM checks WHERE service_id = 501 ORDER BY checked_at DESC LIMIT 3
+Limit  (cost=0.42..11.89 rows=3 width=551) (actual time=0.017..0.018 rows=3 loops=1)
+  Buffers: shared hit=6
+  ->  Index Scan Backward using uq_checks_service_id_checked_at on checks  (cost=0.42..3801.84 rows=995 width=551) (actual time=0.017..0.018 rows=3 loops=1)
+        Index Cond: (service_id = 501)
+        Buffers: shared hit=6
+Planning Time: 0.021 ms
+Execution Time: 0.025 ms
+
+### Q3 open incident of one service
+SELECT * FROM incidents WHERE service_id = 501 AND closed_at IS NULL
+Index Scan using uq_incidents_one_open_per_service on incidents  (cost=0.14..8.15 rows=1 width=24) (actual time=0.008..0.008 rows=0 loops=1)
+  Index Cond: (service_id = 501)
+  Buffers: shared hit=1
+Planning Time: 0.014 ms
+Execution Time: 0.014 ms
+
+### Q4 incident list, first page
+SELECT * FROM incidents ORDER BY opened_at DESC, id DESC LIMIT 51
+Limit  (cost=996.11..996.24 rows=51 width=24) (actual time=2.171..2.177 rows=51 loops=1)
+  Buffers: shared hit=128
+  ->  Sort  (cost=996.11..1046.16 rows=20020 width=24) (actual time=2.171..2.173 rows=51 loops=1)
+        Sort Key: opened_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=128
+        ->  Seq Scan on incidents  (cost=0.00..328.20 rows=20020 width=24) (actual time=0.002..1.055 rows=20020 loops=1)
+              Buffers: shared hit=128
+Planning Time: 0.027 ms
+Execution Time: 2.191 ms
+
+### Q5 incident list of one service
+SELECT * FROM incidents WHERE service_id = 501 ORDER BY opened_at DESC, id DESC LIMIT 51
+Limit  (cost=378.68..378.73 rows=20 width=24) (actual time=0.959..0.962 rows=20 loops=1)
+  Buffers: shared hit=128
+  ->  Sort  (cost=378.68..378.73 rows=20 width=24) (actual time=0.959..0.960 rows=20 loops=1)
+        Sort Key: opened_at DESC, id DESC
+        Sort Method: quicksort  Memory: 26kB
+        Buffers: shared hit=128
+        ->  Seq Scan on incidents  (cost=0.00..378.25 rows=20 width=24) (actual time=0.474..0.924 rows=20 loops=1)
+              Filter: (service_id = 501)
+              Rows Removed by Filter: 20000
+              Buffers: shared hit=128
+Planning Time: 0.073 ms
+Execution Time: 0.979 ms
+
+### Q6 report aggregate, last 15 minutes
+SELECT service_id, count(*), count(*) FILTER (WHERE status = 'down'), avg(latency_ms), percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) FROM checks WHERE checked_at >= now() - interval '15 minutes' GROUP BY service_id
+GroupAggregate  (cost=16825.85..17917.16 rows=1000 width=36) (actual time=17.594..20.213 rows=1000 loops=1)
+  Group Key: service_id
+  Buffers: shared hit=8406
+  ->  Gather Merge  (cost=16825.85..17779.36 rows=8187 width=15) (actual time=17.572..18.613 rows=8000 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=8406
+        ->  Sort  (cost=15825.82..15834.35 rows=3411 width=15) (actual time=15.792..15.922 rows=2667 loops=3)
+              Sort Key: service_id
+              Sort Method: quicksort  Memory: 505kB
+              Buffers: shared hit=8406
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              ->  Parallel Seq Scan on checks  (cost=0.00..15625.67 rows=3411 width=15) (actual time=9.899..15.309 rows=2667 loops=3)
+                    Filter: (checked_at >= (now() - '00:15:00'::interval))
+                    Rows Removed by Filter: 330667
+                    Buffers: shared hit=8334
+Planning Time: 0.066 ms
+Execution Time: 20.324 ms
+
+### Summary: execution time, ms
+    62.557  Q1a last_checked_at: GROUP BY over all checks (old)
+     3.282  Q1b last_checked_at: per-service index probe (new)
+     0.025  Q2 recent checks of one service (record_check hot path)
+     0.014  Q3 open incident of one service
+     2.191  Q4 incident list, first page
+     0.979  Q5 incident list of one service
+    20.324  Q6 report aggregate, last 15 minutes

@@ -1,0 +1,4 @@
+warm-up                                   260 ops/s   p50=  3.67 ms  p95=  5.18 ms  max=  17.31 ms
+sequential, distinct services             244 ops/s   p50=  3.76 ms  p95=  6.60 ms  max=  14.50 ms
+8 threads, distinct services              695 ops/s   p50= 10.08 ms  p95= 18.48 ms  max=  61.47 ms
+8 threads, one service (row lock)         323 ops/s   p50= 20.51 ms  p95= 39.49 ms  max= 371.40 ms

@@ -107,6 +107,7 @@ class CheckModel(Base):
     __tablename__ = "checks"
     __table_args__ = (
         UniqueConstraint("service_id", "checked_at", name="uq_checks_service_id_checked_at"),
+        Index("ix_checks_checked_at", "checked_at"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -127,6 +128,8 @@ class IncidentModel(Base):
             unique=True,
             postgresql_where=text("closed_at IS NULL"),
         ),
+        Index("ix_incidents_opened_at_id", "opened_at", "id"),
+        Index("ix_incidents_service_id_opened_at", "service_id", "opened_at", "id"),
         CheckConstraint("closed_at IS NULL OR closed_at >= opened_at", name="closed_after_opened"),
     )
 

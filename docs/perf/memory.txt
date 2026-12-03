@@ -1,0 +1,6 @@
+eager    n=1000    peak=    1.53 MiB   time=  0.03 s   done=1000
+lazy     n=1000    peak=    0.16 MiB   time=  0.03 s   done=1000
+eager    n=10000   peak=   15.54 MiB   time=  0.31 s   done=10000
+lazy     n=10000   peak=    0.16 MiB   time=  0.28 s   done=10000
+eager    n=50000   peak=   76.74 MiB   time=  1.74 s   done=50000
+lazy     n=50000   peak=    0.16 MiB   time=  1.39 s   done=50000
