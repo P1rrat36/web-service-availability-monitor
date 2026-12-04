@@ -1,12 +1,21 @@
+x-app: &app
+  build: .
+  image: uptime-monitor:latest
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql+psycopg://monitor:${POSTGRES_PASSWORD:-change_me}@db:5432/monitor
+    SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES:-60}
+
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: monitor
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
       POSTGRES_DB: monitor
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -15,16 +24,44 @@ services:
       timeout: 3s
       retries: 10
 
-  db-test:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: monitor
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
-      POSTGRES_DB: monitor_test
-    ports:
-      - "5433:5432"
-    tmpfs:
-      - /var/lib/postgresql/data
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["uptime-monitor", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    init: true
+    command: ["uptime-monitor", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  collector:
+    <<: *app
+    init: true
+    stop_grace_period: 30s
+    command: ["uptime-monitor", "collect", "--loop"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
