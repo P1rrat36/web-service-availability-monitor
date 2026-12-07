@@ -15,6 +15,7 @@ from uptime_monitor.api.routers import (
     subscriptions,
     users,
 )
+from uptime_monitor.api.ui import mount_ui
 from uptime_monitor.config import Settings, get_settings
 from uptime_monitor.logging_setup import configure_logging
 from uptime_monitor.services.auth import AuthService
@@ -58,4 +59,5 @@ def create_app(
     app.include_router(history.router)
     app.include_router(reports.router)
     app.include_router(users.router)
+    mount_ui(app)
     return app
