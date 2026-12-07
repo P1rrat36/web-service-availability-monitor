@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uptime Monitor</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Uptime Monitor</h1>
+    <div id="session" hidden>
+      <span id="whoami"></span>
+      <button id="logout" type="button">Вийти</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="auth" hidden>
+      <h2>Вхід</h2>
+      <form id="login-form" class="row">
+        <label>Email <input name="email" type="email" required autocomplete="username"></label>
+        <label>Пароль <input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
+        <button class="primary" type="submit">Увійти</button>
+        <button id="register" type="button">Зареєструватись</button>
+      </form>
+      <p class="muted">Нові користувачі отримують роль viewer. Роль owner видає власник у вкладці «Користувачі».</p>
+    </section>
+
+    <section id="app" hidden>
+      <nav id="tabs">
+        <button type="button" data-tab="dashboard" class="active">Дашборд</button>
+        <button type="button" data-tab="services">Сервіси</button>
+        <button type="button" data-tab="incidents">Інциденти</button>
+        <button type="button" data-tab="users" id="users-tab" hidden>Користувачі</button>
+        <label class="auto"><input type="checkbox" id="auto" checked> Автооновлення (5 с)</label>
+      </nav>
+
+      <div id="tab-dashboard" class="tab">
+        <div class="row">
+          <label>Період
+            <select id="period">
+              <option value="1">1 година</option>
+              <option value="6">6 годин</option>
+              <option value="24" selected>24 години</option>
+              <option value="168">7 днів</option>
+            </select>
+          </label>
+        </div>
+        <div class="wrap">
+          <table>
+            <thead><tr><th>Сервіс</th><th>Uptime</th><th>Перевірок</th><th>Невдалих</th><th>Сер. мс</th><th>p95 мс</th><th>Інцидентів</th><th>Стан</th></tr></thead>
+            <tbody id="dashboard-body"></tbody>
+          </table>
+        </div>
+        <p id="dashboard-empty" class="muted" hidden>Немає активних сервісів.</p>
+      </div>
+
+      <div id="tab-services" class="tab" hidden>
+        <form id="service-form" class="row" hidden>
+          <label>Назва <input name="name" required maxlength="120"></label>
+          <label>URL <input name="url" type="url" required placeholder="https://example.com"></label>
+          <label>Інтервал, с <input name="interval_seconds" type="number" min="5" value="60"></label>
+          <label>Таймаут, с <input name="timeout_seconds" type="number" min="0.5" step="0.5" value="5"></label>
+          <label>Поріг невдач <input name="failure_threshold" type="number" min="1" value="3"></label>
+          <label>Очікуваний статус <input name="expected_status" type="number" min="100" max="599" value="200"></label>
+          <button class="primary" type="submit">Додати сервіс</button>
+        </form>
+        <div class="row">
+          <label>Пошук <input id="search" placeholder="назва сервісу"></label>
+        </div>
+        <div class="wrap">
+          <table>
+            <thead><tr><th>Назва</th><th>URL</th><th>Інтервал / поріг</th><th>Очікується</th><th>Дії</th></tr></thead>
+            <tbody id="services-body"></tbody>
+          </table>
+        </div>
+        <button id="services-more" type="button" hidden>Показати ще</button>
+      </div>
+
+      <div id="tab-incidents" class="tab" hidden>
+        <div class="row">
+          <label>Статус
+            <select id="incident-status">
+              <option value="">усі</option>
+              <option value="open">відкриті</option>
+              <option value="closed">закриті</option>
+            </select>
+          </label>
+        </div>
+        <div class="wrap">
+          <table>
+            <thead><tr><th>Сервіс</th><th>Статус</th><th>Відкрито</th><th>Закрито</th><th>Тривалість</th></tr></thead>
+            <tbody id="incidents-body"></tbody>
+          </table>
+        </div>
+        <button id="incidents-more" type="button" hidden>Показати ще</button>
+      </div>
+
+      <div id="tab-users" class="tab" hidden>
+        <div class="wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Роль</th><th>Дія</th></tr></thead>
+            <tbody id="users-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="checks-dialog">
+    <h2 id="checks-title"></h2>
+    <div class="row">
+      <label>Статус
+        <select id="checks-status">
+          <option value="">усі</option>
+          <option value="up">up</option>
+          <option value="down">down</option>
+        </select>
+      </label>
+      <span class="muted">останні 20</span>
+      <button id="checks-close" type="button">Закрити</button>
+    </div>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>Час</th><th>Статус</th><th>HTTP</th><th>мс</th><th>Помилка</th></tr></thead>
+        <tbody id="checks-body"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <div id="toast" role="alert" hidden></div>
+  <footer>
+    API: <a href="/docs">/docs</a> · Correlation ID останнього запиту: <code id="cid">-</code>
+  </footer>
+</body>
+</html>

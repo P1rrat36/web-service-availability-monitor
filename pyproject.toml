@@ -77,7 +77,7 @@ layers = [
     "uptime_monitor.api",
     "uptime_monitor.services",
     "uptime_monitor.sources | uptime_monitor.storage",
-    "uptime_monitor.pagination | uptime_monitor.security | uptime_monitor.config | uptime_monitor.logging_setup",
+    "uptime_monitor.security",
     "uptime_monitor.domain",
 ]
 

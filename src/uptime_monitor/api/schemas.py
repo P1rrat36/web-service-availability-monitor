@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from datetime import datetime
 from typing import Literal
 
@@ -14,6 +15,7 @@ from uptime_monitor.domain.models import (
     Subscription,
     User,
 )
+from uptime_monitor.services.reports import ServiceReport
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
@@ -167,3 +169,19 @@ class IncidentResponse(BaseModel):
 class IncidentPage(BaseModel):
     items: list[IncidentResponse]
     next_cursor: str | None
+
+
+class AvailabilityResponse(BaseModel):
+    service_id: int
+    name: str
+    total_checks: int
+    failed_checks: int
+    uptime_percent: float | None
+    avg_latency_ms: float | None
+    p95_latency_ms: float | None
+    incidents_in_period: int
+    open_incidents: int
+
+    @classmethod
+    def from_domain(cls, report: ServiceReport) -> "AvailabilityResponse":
+        return cls(**asdict(report))

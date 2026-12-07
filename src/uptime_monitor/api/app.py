@@ -10,16 +10,19 @@ from uptime_monitor.api.routers import (
     auth,
     health,
     history,
+    reports,
     services,
     subscriptions,
     users,
 )
+from uptime_monitor.api.ui import mount_ui
 from uptime_monitor.config import Settings, get_settings
 from uptime_monitor.logging_setup import configure_logging
 from uptime_monitor.services.auth import AuthService
 from uptime_monitor.services.catalog import ServiceCatalog
 from uptime_monitor.services.history import HistoryService
 from uptime_monitor.services.monitoring import MonitoringService
+from uptime_monitor.services.reports import ReportService
 from uptime_monitor.services.users import UserService
 from uptime_monitor.storage.database import create_db_engine, create_session_factory
 
@@ -44,6 +47,7 @@ def create_app(
         monitoring=MonitoringService(session_factory),
         catalog=ServiceCatalog(session_factory),
         history=HistoryService(session_factory),
+        reports=ReportService(session_factory),
         users=UserService(session_factory),
     )
     app.middleware("http")(correlation_middleware)
@@ -53,5 +57,7 @@ def create_app(
     app.include_router(services.router)
     app.include_router(subscriptions.router)
     app.include_router(history.router)
+    app.include_router(reports.router)
     app.include_router(users.router)
+    mount_ui(app)
     return app

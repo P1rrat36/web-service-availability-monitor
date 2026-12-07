@@ -6,6 +6,7 @@ from uptime_monitor.services.auth import AuthService
 from uptime_monitor.services.catalog import ServiceCatalog
 from uptime_monitor.services.history import HistoryService
 from uptime_monitor.services.monitoring import MonitoringService
+from uptime_monitor.services.reports import ReportService
 from uptime_monitor.services.users import UserService
 
 
@@ -17,3 +18,4 @@ class AppContext:
     catalog: ServiceCatalog
     history: HistoryService
     users: UserService
+    reports: ReportService
